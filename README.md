@@ -7,8 +7,33 @@ Three small, runnable agents built on the [Fahali MCP server](https://github.com
 | `portfolio-guardian.mjs` | Which holding carries more tail risk than its size, and which "different" holdings are really one bet? | `fahali_analyze_custom_portfolio` |
 | `shock-tester.mjs` | What does a 20% Bitcoin drop (or an 8% Nasdaq drop) do to this book, in dollars? | `fahali_run_shock_test` |
 | `contagion-explainer.mjs` | Which of these assets fall together right now, and which moves have arrived first? | `fahali_get_contagion_map` |
+| `frct-alpaca-paper.mjs` | Cryptographic pre-trade execution gate (`FRCT v1`) blocking unsafe orders (`403`) and replays (`409`) | `@fahali/guard` + `@fahali/gate-proxy` |
 
-Fahali is read-only market-risk intelligence: no orders, no path to capital. **Observation, not advice.**
+Fahali is read-only market-risk intelligence + cryptographic pre-trade risk enforcement: no custody, no stored broker credentials, no path to capital. **Observation, not advice.**
+
+## Pre-Trade Execution Gate (FRCT v1)
+
+Enforce signed Fahali Risk Clearance Tokens (`FRCT v1`) before any order byte reaches a broker:
+
+| Starter | Stack | Target |
+| --- | --- | --- |
+| `frct-alpaca-paper.mjs` | Node/TS (`@fahali/guard@^1.1.0`) | `https://mcp.fahaliai.com/gate/alpaca-paper` |
+| `examples/frct-alpaca-paper.py` | Python (`fahali-guard>=1.1.0`) | `https://mcp.fahaliai.com/gate/alpaca-paper` |
+| `examples/frct-langgraph-guard.py` | LangGraph / CrewAI node (`fahali-guard>=1.1.0`) | `FahaliGuard.clear_order()` (`BLOCK_ESCALATE` → CRO HITL) |
+| `examples/frct-selfhost-gate.sh` | Self-host (`npx @fahali/gate-proxy@0.2.0`) | Alpaca Paper, Coinbase Prime, Binance Spot/Futures |
+
+```bash
+# Check the live hosted Paper Gate (no keys required)
+npm run frct-paper
+
+# Submit a $10 Alpaca Paper order through the FRCT gate (and cancel immediately)
+FAHALI_API_KEY=sk_live_... APCA_API_KEY_ID=... APCA_API_SECRET_KEY=... \
+  node frct-alpaca-paper.mjs --symbol AAPL --notional 10 --cancel
+
+# Python equivalent
+pip install fahali-guard>=1.1.0
+python examples/frct-alpaca-paper.py --symbol AAPL --notional 10 --cancel
+```
 
 ## What the output looks like
 
